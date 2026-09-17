@@ -1,5 +1,6 @@
 package com.edupay.course_service.exception;
 
+import com.edupay.course_service.dto.ApiError;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -14,24 +15,24 @@ import java.util.Map;
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(CourseNotFoundException.class)
-    public ResponseEntity<Map<String, Object>> handleCourseNotFound(
+    public ResponseEntity<ApiError> handleCourseNotFound(
             CourseNotFoundException exception
     ) {
 
-        Map<String, Object> response = new HashMap<>();
-
-        response.put("timestamp", LocalDateTime.now());
-        response.put("status", HttpStatus.NOT_FOUND.value());
-        response.put("error", "COURSE_NOT_FOUND");
-        response.put("message", exception.getMessage());
+        ApiError error = new ApiError(
+                false,
+                "COURSE_NOT_FOUND",
+                exception.getMessage(),
+                null,
+                LocalDateTime.now()
+        );
 
         return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
-                .body(response);
+                .body(error);
     }
-
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String, Object>> handleValidation(
+    public ResponseEntity<ApiError> handleValidation(
             MethodArgumentNotValidException exception
     ) {
 
@@ -46,15 +47,17 @@ public class GlobalExceptionHandler {
                         )
                 );
 
-        Map<String, Object> response = new HashMap<>();
-
-        response.put("timestamp", LocalDateTime.now());
-        response.put("status", HttpStatus.BAD_REQUEST.value());
-        response.put("error", "VALIDATION_ERROR");
-        response.put("errors", errors);
+        ApiError response = new ApiError(
+                false,
+                "VALIDATION_ERROR",
+                "Request validation failed",
+                errors,
+                LocalDateTime.now()
+        );
 
         return ResponseEntity
                 .badRequest()
                 .body(response);
     }
+
 }

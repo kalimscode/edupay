@@ -17,4 +17,15 @@ public interface CourseRepository extends JpaRepository<Course, Long> {
             Long instructorId,
             Pageable pageable
     );
+
+    Page<Course> findByTitleContainingIgnoreCase(
+            String title,
+            Pageable pageable
+    );
+
+    Page<Course> findByStatusAndTitleContainingIgnoreCase(
+            CourseStatus status,
+            String title,
+            Pageable pageable
+    );
 }

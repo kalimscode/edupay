@@ -51,23 +51,50 @@ public class CourseServiceImpl implements CourseService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<CourseResponse> getAllCourses(Pageable pageable) {
-
-        return courseRepository
-                .findAll(pageable)
-                .map(this::toResponse);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public Page<CourseResponse> getPublishedCourses(
+    public Page<CourseResponse> searchCourses(
+            String search,
+            CourseStatus status,
             Pageable pageable
     ) {
 
-        return courseRepository
-                .findByStatus(CourseStatus.PUBLISHED, pageable)
-                .map(this::toResponse);
+        Page<Course> courses;
+
+        boolean hasSearch =
+                search != null && !search.isBlank();
+
+        if (hasSearch && status != null) {
+
+            courses = courseRepository
+                    .findByStatusAndTitleContainingIgnoreCase(
+                            status,
+                            search.trim(),
+                            pageable
+                    );
+
+        } else if (hasSearch) {
+
+            courses = courseRepository
+                    .findByTitleContainingIgnoreCase(
+                            search.trim(),
+                            pageable
+                    );
+
+        } else if (status != null) {
+
+            courses = courseRepository
+                    .findByStatus(
+                            status,
+                            pageable
+                    );
+
+        } else {
+
+            courses = courseRepository.findAll(pageable);
+        }
+
+        return courses.map(this::toResponse);
     }
+
 
     @Override
     public CourseResponse updateCourse(Long id, CourseRequest request) {
