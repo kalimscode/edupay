@@ -6,6 +6,8 @@ import com.edupay.course_service.entity.Course;
 import com.edupay.course_service.entity.CourseStatus;
 import com.edupay.course_service.exception.CourseNotFoundException;
 import com.edupay.course_service.repository.CourseRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,22 +51,22 @@ public class CourseServiceImpl implements CourseService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<CourseResponse> getAllCourses() {
+    public Page<CourseResponse> getAllCourses(Pageable pageable) {
 
-        return courseRepository.findAll()
-                .stream()
-                .map(this::toResponse)
-                .toList();
+        return courseRepository
+                .findAll(pageable)
+                .map(this::toResponse);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<CourseResponse> getPublishedCourses() {
+    public Page<CourseResponse> getPublishedCourses(
+            Pageable pageable
+    ) {
 
-        return courseRepository.findByStatus(CourseStatus.PUBLISHED)
-                .stream()
-                .map(this::toResponse)
-                .toList();
+        return courseRepository
+                .findByStatus(CourseStatus.PUBLISHED, pageable)
+                .map(this::toResponse);
     }
 
     @Override
@@ -81,6 +83,17 @@ public class CourseServiceImpl implements CourseService {
         Course updatedCourse = courseRepository.save(course);
 
         return toResponse(updatedCourse);
+    }
+
+    @Override
+    public CourseResponse publishCourse(Long id) {
+
+        Course course = courseRepository.findById(id)
+                .orElseThrow(() -> new CourseNotFoundException(id));
+
+        course.setStatus(CourseStatus.PUBLISHED);
+
+        return toResponse(courseRepository.save(course));
     }
 
     @Override

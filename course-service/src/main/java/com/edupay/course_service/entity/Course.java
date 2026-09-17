@@ -1,6 +1,7 @@
 package com.edupay.course_service.entity;
 
 import jakarta.persistence.*;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -8,8 +9,14 @@ import java.time.LocalDateTime;
 @Table(
         name = "courses",
         indexes = {
-                @Index(name = "idx_course_instructor_id", columnList = "instructor_id"),
-                @Index(name = "idx_course_status", columnList = "status")
+                @Index(
+                        name = "idx_course_instructor_id",
+                        columnList = "instructor_id"
+                ),
+                @Index(
+                        name = "idx_course_status",
+                        columnList = "status"
+                )
         }
 )
 public class Course {
@@ -42,6 +49,7 @@ public class Course {
 
     @PrePersist
     protected void onCreate() {
+
         LocalDateTime now = LocalDateTime.now();
 
         createdAt = now;

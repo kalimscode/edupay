@@ -4,6 +4,9 @@ import com.edupay.course_service.dto.CourseRequest;
 import com.edupay.course_service.dto.CourseResponse;
 import com.edupay.course_service.service.CourseService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -39,21 +42,32 @@ public class CourseController {
     }
 
     @GetMapping
-    public ResponseEntity<List<CourseResponse>> getAllCourses() {
-
+    public ResponseEntity<Page<CourseResponse>> getAllCourses(
+            @PageableDefault(size = 20, sort = "createdAt")
+            Pageable pageable
+    ) {
         return ResponseEntity.ok(
-                courseService.getAllCourses()
+                courseService.getAllCourses(pageable)
         );
     }
-
     @GetMapping("/published")
-    public ResponseEntity<List<CourseResponse>> getPublishedCourses() {
-
+    public ResponseEntity<Page<CourseResponse>> getPublishedCourses(
+            @PageableDefault(size = 20, sort = "createdAt")
+            Pageable pageable
+    ) {
         return ResponseEntity.ok(
-                courseService.getPublishedCourses()
+                courseService.getPublishedCourses(pageable)
         );
     }
 
+    @PostMapping("/{id}/publish")
+    public ResponseEntity<CourseResponse> publishCourse(
+            @PathVariable Long id
+    ) {
+        return ResponseEntity.ok(
+                courseService.publishCourse(id)
+        );
+    }
     @PutMapping("/{id}")
     public ResponseEntity<CourseResponse> updateCourse(
             @PathVariable Long id,

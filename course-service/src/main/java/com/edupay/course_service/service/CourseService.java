@@ -2,8 +2,8 @@ package com.edupay.course_service.service;
 
 import com.edupay.course_service.dto.CourseRequest;
 import com.edupay.course_service.dto.CourseResponse;
-
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 public interface CourseService {
 
@@ -11,11 +11,13 @@ public interface CourseService {
 
     CourseResponse getCourseById(Long id);
 
-    List<CourseResponse> getAllCourses();
+    Page<CourseResponse> getAllCourses(Pageable pageable);
 
-    List<CourseResponse> getPublishedCourses();
+    Page<CourseResponse> getPublishedCourses(Pageable pageable);
 
     CourseResponse updateCourse(Long id, CourseRequest request);
+
+    CourseResponse publishCourse(Long id);
 
     void deleteCourse(Long id);
 }
