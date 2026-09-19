@@ -1,5 +1,7 @@
 package com.edupay.course_service.service;
-
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.CachePut;
+import org.springframework.cache.annotation.Cacheable;
 import com.edupay.course_service.client.UserClient;
 import com.edupay.course_service.dto.CourseRequest;
 import com.edupay.course_service.dto.CourseResponse;
@@ -74,11 +76,17 @@ public class CourseServiceImpl implements CourseService {
     }
 
     @Override
+    @Cacheable(
+            value = "courses",
+            key = "#id"
+    )
     @Transactional(readOnly = true)
     public CourseResponse getCourseById(Long id) {
 
         Course course = courseRepository.findById(id)
-                .orElseThrow(() -> new CourseNotFoundException(id));
+                .orElseThrow(() ->
+                        new CourseNotFoundException(id)
+                );
 
         return toResponse(course);
     }
@@ -131,6 +139,10 @@ public class CourseServiceImpl implements CourseService {
 
 
     @Override
+    @CachePut(
+            value = "courses",
+            key = "#id"
+    )
     public CourseResponse updateCourse(
             Long id,
             CourseRequest request,
@@ -159,6 +171,10 @@ public class CourseServiceImpl implements CourseService {
         );
     }
     @Override
+    @CachePut(
+            value = "courses",
+            key = "#id"
+    )
     public CourseResponse publishCourse(
             Long id,
             String accessToken
@@ -187,6 +203,10 @@ public class CourseServiceImpl implements CourseService {
     }
 
     @Override
+    @CacheEvict(
+            value = "courses",
+            key = "#id"
+    )
     public void deleteCourse(
             Long id,
             String accessToken
