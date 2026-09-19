@@ -19,20 +19,16 @@ services:
 
 
   keycloak:
-    image: quay.io/keycloak/keycloak:latest
-    container_name: edupay-keycloak
-    restart: unless-stopped
-
-    command:
-      - start-dev
-
-    environment:
-      KC_BOOTSTRAP_ADMIN_USERNAME: admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
-
-    ports:
-      - "8080:8080"
-
+   image: quay.io/keycloak/keycloak:latest
+   container_name: edupay-keycloak
+   restart: unless-stopped
+   command:
+    - start-dev
+   environment:
+     KC_BOOTSTRAP_ADMIN_USERNAME: admin
+     KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+   ports:
+    - "8180:8080"
 
 volumes:
   edupay-mysql-data:
