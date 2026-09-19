@@ -1,5 +1,7 @@
 package com.edupay.course_service.controller;
-
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.RequestHeader;
 import com.edupay.course_service.dto.ApiResponse;
 import com.edupay.course_service.dto.CourseRequest;
 import com.edupay.course_service.dto.CourseResponse;
@@ -27,21 +29,27 @@ public class CourseController {
     }
 
     @PostMapping
-    public ResponseEntity<ApiResponse<CourseResponse>> createCourse(
-            @Valid @RequestBody CourseRequest request
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<CourseResponse> createCourse(
+            @Valid @RequestBody CourseRequest request,
+            @RequestHeader(
+                    HttpHeaders.AUTHORIZATION
+            ) String authorization
     ) {
 
-        CourseResponse course =
-                courseService.createCourse(request);
+        String accessToken =
+                authorization.substring(7);
 
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(
-                        ApiResponse.success(
-                                "Course created successfully",
-                                course
-                        )
+        CourseResponse response =
+                courseService.createCourse(
+                        request,
+                        accessToken
                 );
+
+        return ApiResponse.success(
+                "Course created successfully",
+                response
+        );
     }
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<CourseResponse>> getCourse(
@@ -60,27 +68,45 @@ public class CourseController {
     }
 
     @PostMapping("/{id}/publish")
-    public ResponseEntity<ApiResponse<CourseResponse>> publishCourse(
-            @PathVariable Long id
+    public ApiResponse<CourseResponse> publishCourse(
+            @PathVariable Long id,
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization
     ) {
 
-        CourseResponse course =
-                courseService.publishCourse(id);
+        String accessToken =
+                authorization.substring(7);
 
-        return ResponseEntity.ok(
-                ApiResponse.success(
-                        "Course published successfully",
-                        course
-                )
+        CourseResponse response =
+                courseService.publishCourse(
+                        id,
+                        accessToken
+                );
+
+        return ApiResponse.success(
+                "Course published successfully",
+                response
         );
     }
     @PutMapping("/{id}")
-    public ResponseEntity<CourseResponse> updateCourse(
+    public ApiResponse<CourseResponse> updateCourse(
             @PathVariable Long id,
-            @Valid @RequestBody CourseRequest request
+            @Valid @RequestBody CourseRequest request,
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization
     ) {
-        return ResponseEntity.ok(
-                courseService.updateCourse(id, request)
+
+        String accessToken =
+                authorization.substring(7);
+
+        CourseResponse response =
+                courseService.updateCourse(
+                        id,
+                        request,
+                        accessToken
+                );
+
+        return ApiResponse.success(
+                "Course updated successfully",
+                response
         );
     }
     @GetMapping
@@ -116,11 +142,17 @@ public class CourseController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteCourse(
-            @PathVariable Long id
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteCourse(
+            @PathVariable Long id,
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization
     ) {
-        courseService.deleteCourse(id);
 
-        return ResponseEntity.noContent().build();
-    }
-}
+        String accessToken =
+                authorization.substring(7);
+
+        courseService.deleteCourse(
+                id,
+                accessToken
+        );
+    }}

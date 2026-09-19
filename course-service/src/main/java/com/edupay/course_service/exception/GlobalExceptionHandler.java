@@ -59,5 +59,21 @@ public class GlobalExceptionHandler {
                 .badRequest()
                 .body(response);
     }
+    @ExceptionHandler(CourseAccessDeniedException.class)
+    public ResponseEntity<ApiError> handleCourseAccessDenied(
+            CourseAccessDeniedException ex
+    ) {
 
+        ApiError error = new ApiError(
+                false,
+                "COURSE_ACCESS_DENIED",
+                ex.getMessage(),
+                Map.of(),
+                LocalDateTime.now()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.FORBIDDEN)
+                .body(error);
+    }
 }

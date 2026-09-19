@@ -1,9 +1,12 @@
 package com.edupay.course_service.service;
 
+import com.edupay.course_service.client.UserClient;
 import com.edupay.course_service.dto.CourseRequest;
 import com.edupay.course_service.dto.CourseResponse;
+import com.edupay.course_service.dto.UserResponse;
 import com.edupay.course_service.entity.Course;
 import com.edupay.course_service.entity.CourseStatus;
+import com.edupay.course_service.exception.CourseAccessDeniedException;
 import com.edupay.course_service.exception.CourseNotFoundException;
 import com.edupay.course_service.repository.CourseRepository;
 import org.springframework.data.domain.Page;
@@ -18,25 +21,56 @@ import java.util.List;
 public class CourseServiceImpl implements CourseService {
 
     private final CourseRepository courseRepository;
+    private final UserClient userClient;
 
-    public CourseServiceImpl(CourseRepository courseRepository) {
+    public CourseServiceImpl(
+            CourseRepository courseRepository,
+            UserClient userClient
+    ) {
         this.courseRepository = courseRepository;
+        this.userClient = userClient;
+    }
+    private UserResponse getCurrentUser(
+            String accessToken
+    ) {
+        return userClient.getCurrentUser(accessToken);
     }
 
     @Override
-    public CourseResponse createCourse(CourseRequest request) {
+    public CourseResponse createCourse(
+            CourseRequest request,
+            String accessToken
+    ) {
+
+        UserResponse user =
+                userClient.getCurrentUser(
+                        accessToken
+                );
+
+        if (!"INSTRUCTOR".equals(user.role())) {
+            throw new IllegalStateException(
+                    "Only instructors can create courses"
+            );
+        }
 
         Course course = new Course();
 
         course.setTitle(request.title());
         course.setDescription(request.description());
         course.setPrice(request.price());
-        course.setInstructorId(request.instructorId());
-        course.setStatus(CourseStatus.DRAFT);
 
-        Course savedCourse = courseRepository.save(course);
+        // IMPORTANT:
+        // instructorId comes from User Service,
+        // NOT from the client request.
+        course.setInstructorId(user.id());
 
-        return toResponse(savedCourse);
+        course.setStatus(
+                CourseStatus.DRAFT
+        );
+
+        return toResponse(
+                courseRepository.save(course)
+        );
     }
 
     @Override
@@ -97,41 +131,82 @@ public class CourseServiceImpl implements CourseService {
 
 
     @Override
-    public CourseResponse updateCourse(Long id, CourseRequest request) {
+    public CourseResponse updateCourse(
+            Long id,
+            CourseRequest request,
+            String accessToken
+    ) {
 
-        Course course = courseRepository.findById(id)
-                .orElseThrow(() -> new CourseNotFoundException(id));
+        UserResponse user =
+                getCurrentUser(accessToken);
+
+        Course course =
+                courseRepository
+                        .findByIdAndInstructorId(
+                                id,
+                                user.id()
+                        )
+                        .orElseThrow(
+                                CourseAccessDeniedException::new
+                        );
 
         course.setTitle(request.title());
         course.setDescription(request.description());
         course.setPrice(request.price());
-        course.setInstructorId(request.instructorId());
 
-        Course updatedCourse = courseRepository.save(course);
+        return toResponse(
+                courseRepository.save(course)
+        );
+    }
+    @Override
+    public CourseResponse publishCourse(
+            Long id,
+            String accessToken
+    ) {
 
-        return toResponse(updatedCourse);
+        UserResponse user =
+                getCurrentUser(accessToken);
+
+        Course course =
+                courseRepository
+                        .findByIdAndInstructorId(
+                                id,
+                                user.id()
+                        )
+                        .orElseThrow(
+                                CourseAccessDeniedException::new
+                        );
+
+        course.setStatus(
+                CourseStatus.PUBLISHED
+        );
+
+        return toResponse(
+                courseRepository.save(course)
+        );
     }
 
     @Override
-    public CourseResponse publishCourse(Long id) {
+    public void deleteCourse(
+            Long id,
+            String accessToken
+    ) {
 
-        Course course = courseRepository.findById(id)
-                .orElseThrow(() -> new CourseNotFoundException(id));
+        UserResponse user =
+                getCurrentUser(accessToken);
 
-        course.setStatus(CourseStatus.PUBLISHED);
-
-        return toResponse(courseRepository.save(course));
-    }
-
-    @Override
-    public void deleteCourse(Long id) {
-
-        Course course = courseRepository.findById(id)
-                .orElseThrow(() -> new CourseNotFoundException(id));
+        Course course =
+                courseRepository
+                        .findByIdAndInstructorId(
+                                id,
+                                user.id()
+                        )
+                        .orElseThrow(
+                                CourseAccessDeniedException::new
+                        );
 
         courseRepository.delete(course);
     }
-
     private CourseResponse toResponse(Course course) {
 
         return new CourseResponse(

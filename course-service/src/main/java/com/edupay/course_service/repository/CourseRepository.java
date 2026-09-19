@@ -6,7 +6,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface CourseRepository extends JpaRepository<Course, Long> {
+import java.util.Optional;
+
+public interface CourseRepository
+        extends JpaRepository<Course, Long> {
 
     Page<Course> findByStatus(
             CourseStatus status,
@@ -27,5 +30,15 @@ public interface CourseRepository extends JpaRepository<Course, Long> {
             CourseStatus status,
             String title,
             Pageable pageable
+    );
+
+    Optional<Course> findByIdAndInstructorId(
+            Long id,
+            Long instructorId
+    );
+
+    boolean existsByIdAndInstructorId(
+            Long id,
+            Long instructorId
     );
 }

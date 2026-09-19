@@ -8,7 +8,10 @@ import org.springframework.data.domain.Pageable;
 
 public interface CourseService {
 
-    CourseResponse createCourse(CourseRequest request);
+    CourseResponse createCourse(
+            CourseRequest request,
+            String accessToken
+    );
 
     CourseResponse getCourseById(Long id);
 
@@ -20,10 +23,17 @@ public interface CourseService {
 
     CourseResponse updateCourse(
             Long id,
-            CourseRequest request
+            CourseRequest request,
+            String accessToken
     );
 
-    CourseResponse publishCourse(Long id);
+    CourseResponse publishCourse(
+            Long id,
+            String accessToken
+    );
 
-    void deleteCourse(Long id);
+    void deleteCourse(
+            Long id,
+            String accessToken
+    );
 }
