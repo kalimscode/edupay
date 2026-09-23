@@ -1,4 +1,13 @@
 package com.edupay.course_service.service;
+import java.time.ZoneOffset;
+
+import com.edupay.course_service.event.CourseEvent;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.UUID;
+import com.edupay.course_service.outbox.OutboxService;
+import com.edupay.course_service.search.CourseSearchService;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.CachePut;
 import org.springframework.cache.annotation.Cacheable;
@@ -24,13 +33,14 @@ public class CourseServiceImpl implements CourseService {
 
     private final CourseRepository courseRepository;
     private final UserClient userClient;
+    private final CourseSearchService courseSearchService;
+    private final OutboxService outboxService;
 
-    public CourseServiceImpl(
-            CourseRepository courseRepository,
-            UserClient userClient
-    ) {
+    public CourseServiceImpl(CourseRepository courseRepository, UserClient userClient, CourseSearchService courseSearchService,OutboxService outboxService) {
         this.courseRepository = courseRepository;
         this.userClient = userClient;
+        this.courseSearchService = courseSearchService;
+        this.outboxService = outboxService;
     }
     private UserResponse getCurrentUser(
             String accessToken
@@ -69,10 +79,29 @@ public class CourseServiceImpl implements CourseService {
         course.setStatus(
                 CourseStatus.DRAFT
         );
+        Course saved = courseRepository.save(course);
 
-        return toResponse(
-                courseRepository.save(course)
+        courseSearchService.index(saved);
+
+        CourseEvent event = new CourseEvent(
+                UUID.randomUUID().toString(),
+                "COURSE_CREATED",
+                saved.getId(),
+                saved.getTitle(),
+                saved.getPrice(),
+                saved.getInstructorId(),
+                saved.getStatus(),
+                LocalDateTime.now()
         );
+
+        outboxService.saveEvent(
+                "COURSE",
+                String.valueOf(saved.getId()),
+                "COURSE_CREATED",
+                event
+        );
+
+        return toResponse(saved);
     }
 
     @Override
@@ -166,9 +195,29 @@ public class CourseServiceImpl implements CourseService {
         course.setDescription(request.description());
         course.setPrice(request.price());
 
-        return toResponse(
-                courseRepository.save(course)
+        Course saved = courseRepository.save(course);
+
+        courseSearchService.index(saved);
+
+        CourseEvent event = new CourseEvent(
+                UUID.randomUUID().toString(),
+                "COURSE_UPDATED",
+                saved.getId(),
+                saved.getTitle(),
+                saved.getPrice(),
+                saved.getInstructorId(),
+                saved.getStatus(),
+                LocalDateTime.now()
         );
+
+        outboxService.saveEvent(
+                "COURSE",
+                String.valueOf(saved.getId()),
+                "COURSE_UPDATED",
+                event
+        );
+
+        return toResponse(saved);
     }
     @Override
     @CachePut(
@@ -196,12 +245,30 @@ public class CourseServiceImpl implements CourseService {
         course.setStatus(
                 CourseStatus.PUBLISHED
         );
+        Course saved = courseRepository.save(course);
 
-        return toResponse(
-                courseRepository.save(course)
+        courseSearchService.index(saved);
+
+        CourseEvent event = new CourseEvent(
+                UUID.randomUUID().toString(),
+                "COURSE_PUBLISHED",
+                saved.getId(),
+                saved.getTitle(),
+                saved.getPrice(),
+                saved.getInstructorId(),
+                saved.getStatus(),
+                LocalDateTime.now()
         );
-    }
 
+        outboxService.saveEvent(
+                "COURSE",
+                String.valueOf(saved.getId()),
+                "COURSE_PUBLISHED",
+                event
+        );
+
+        return toResponse(saved);
+    }
     @Override
     @CacheEvict(
             value = "courses",
@@ -211,22 +278,62 @@ public class CourseServiceImpl implements CourseService {
             Long id,
             String accessToken
     ) {
+        UserResponse user = getCurrentUser(accessToken);
 
-        UserResponse user =
-                getCurrentUser(accessToken);
+        Course course = courseRepository
+                .findByIdAndInstructorId(
+                        id,
+                        user.id()
+                )
+                .orElseThrow(
+                        CourseAccessDeniedException::new
+                );
 
-        Course course =
-                courseRepository
-                        .findByIdAndInstructorId(
-                                id,
-                                user.id()
-                        )
-                        .orElseThrow(
-                                CourseAccessDeniedException::new
-                        );
+        CourseEvent event = new CourseEvent(
+                UUID.randomUUID().toString(),
+                "COURSE_DELETED",
+                course.getId(),
+                course.getTitle(),
+                course.getPrice(),
+                course.getInstructorId(),
+                course.getStatus(),
+                LocalDateTime.now()
+        );
+
+        outboxService.saveEvent(
+                "COURSE",
+                String.valueOf(course.getId()),
+                "COURSE_DELETED",
+                event
+        );
 
         courseRepository.delete(course);
+        courseSearchService.delete(id);
     }
+    @Override
+    @Transactional(readOnly = true)
+    public List<CourseResponse> searchCourses(String query) {
+
+        return courseSearchService.search(query)
+                .stream()
+                .map(document -> new CourseResponse(
+                        document.getId(),
+                        document.getTitle(),
+                        document.getDescription(),
+                        document.getPrice(),
+                        document.getInstructorId(),
+                        CourseStatus.valueOf(document.getStatus()),
+                        document.getCreatedAt()
+                                .atZone(ZoneOffset.UTC)
+                                .toInstant(),
+
+                        document.getUpdatedAt()
+                                .atZone(ZoneOffset.UTC)
+                                .toInstant()
+                ))
+                .toList();
+    }
+
     private CourseResponse toResponse(Course course) {
 
         return new CourseResponse(
@@ -236,8 +343,12 @@ public class CourseServiceImpl implements CourseService {
                 course.getPrice(),
                 course.getInstructorId(),
                 course.getStatus(),
-                course.getCreatedAt(),
+                course.getCreatedAt()
+                        .atZone(ZoneOffset.UTC)
+                        .toInstant(),
                 course.getUpdatedAt()
+                        .atZone(ZoneOffset.UTC)
+                        .toInstant()
         );
     }
 }

@@ -6,6 +6,8 @@ import com.edupay.course_service.entity.CourseStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.util.List;
+
 public interface CourseService {
 
     CourseResponse createCourse(
@@ -14,7 +16,7 @@ public interface CourseService {
     );
 
     CourseResponse getCourseById(Long id);
-
+    List<CourseResponse> searchCourses(String query);
     Page<CourseResponse> searchCourses(
             String search,
             CourseStatus status,

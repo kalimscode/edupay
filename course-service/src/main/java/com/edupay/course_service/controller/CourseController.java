@@ -140,7 +140,18 @@ public class CourseController {
                 )
         );
     }
+    @GetMapping("/search")
+    public ResponseEntity<ApiResponse<List<CourseResponse>>> search(
+            @RequestParam String q
+    ) {
 
+        return ResponseEntity.ok(
+                ApiResponse.success(
+                        "Courses found successfully",
+                        courseService.searchCourses(q)
+                )
+        );
+    }
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteCourse(
