@@ -1,0 +1,53 @@
+package com.edupay.cart_service.client;
+
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+
+@Component
+public class UserClient {
+
+    private final RestClient restClient;
+
+    public UserClient(RestClient.Builder builder) {
+        this.restClient = builder
+                .baseUrl("http://localhost:8082")
+                .build();
+    }
+
+    public UserData getCurrentUser(String authorization) {
+
+        ApiResponse<UserData> response = restClient
+                .get()
+                .uri("/api/v1/users/me")
+                .header("Authorization", authorization)
+                .retrieve()
+                .body(
+                        new ParameterizedTypeReference<ApiResponse<UserData>>() {}
+                );
+
+        if (response == null || response.data() == null) {
+            throw new IllegalStateException(
+                    "User Service returned no user"
+            );
+        }
+
+        return response.data();
+    }
+
+    public record ApiResponse<T>(
+            boolean success,
+            String message,
+            T data
+    ) {
+    }
+
+    public record UserData(
+            Long id,
+            String keycloakUserId,
+            String username,
+            String email,
+            String role
+    ) {
+    }
+}
