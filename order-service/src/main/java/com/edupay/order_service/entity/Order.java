@@ -99,4 +99,8 @@ public class Order {
     public List<OrderItem> getItems() {
         return items;
     }
-}
+
+    public void markPaid() {
+        this.status = OrderStatus.PAID;
+        this.updatedAt = LocalDateTime.now();
+    }}

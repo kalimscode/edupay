@@ -89,4 +89,12 @@ public class OrderController {
                 )
         );
     }
+    @GetMapping("/internal/{orderId}")
+    public ResponseEntity<OrderResponse> getOrderInternal(
+            @PathVariable Long orderId
+    ) {
+        return ResponseEntity.ok(
+                orderService.getOrderByIdInternal(orderId)
+        );
+    }
 }

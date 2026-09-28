@@ -16,5 +16,5 @@ public class CourseServiceApplication {
 				args
 		);
 
-		System.out.println("Hello");}
+		System.out.println("Course Service Started");}
 }

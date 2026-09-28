@@ -8,7 +8,7 @@ import com.edupay.order_service.entity.dto.OrderItemResponse;
 import com.edupay.order_service.entity.dto.OrderResponse;
 import com.edupay.order_service.outbox.OutboxService;
 import com.edupay.order_service.repository.OrderRepository;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -155,6 +155,19 @@ public class OrderService {
                 );
             }
         }
+    }
+    @Transactional(readOnly = true)
+    public OrderResponse getOrderByIdInternal(Long orderId) {
+
+        Order order =
+                orderRepository.findById(orderId)
+                        .orElseThrow(() ->
+                                new IllegalArgumentException(
+                                        "Order not found: " + orderId
+                                )
+                        );
+
+        return toResponse(order);
     }
 
     private BigDecimal calculateTotal(
