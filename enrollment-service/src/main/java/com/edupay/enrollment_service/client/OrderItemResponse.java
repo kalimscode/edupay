@@ -7,6 +7,7 @@ public record OrderItemResponse(
         Long courseId,
         String courseTitle,
         BigDecimal unitPrice,
-        Integer quantity
+        Integer quantity,
+        BigDecimal subtotal
 ) {
 }

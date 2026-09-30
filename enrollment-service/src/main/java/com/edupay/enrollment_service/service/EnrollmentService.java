@@ -27,29 +27,15 @@ public class EnrollmentService {
             Long paymentId
     ) {
 
-        var existingByPayment =
-                enrollmentRepository.findByPaymentId(paymentId);
+        var existing =
+                enrollmentRepository
+                        .findByUserIdAndCourseId(
+                                userId,
+                                courseId
+                        );
 
-        if (existingByPayment.isPresent()) {
-            return toResponse(existingByPayment.get());
-        }
-
-        var existingByOrder =
-                enrollmentRepository.findByOrderId(orderId);
-
-        if (existingByOrder.isPresent()
-                && existingByOrder.get().getCourseId().equals(courseId)) {
-            return toResponse(existingByOrder.get());
-        }
-
-        var existingByUserCourse =
-                enrollmentRepository.findByUserIdAndCourseId(
-                        userId,
-                        courseId
-                );
-
-        if (existingByUserCourse.isPresent()) {
-            return toResponse(existingByUserCourse.get());
+        if (existing.isPresent()) {
+            return toResponse(existing.get());
         }
 
         Enrollment enrollment =

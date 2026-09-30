@@ -1,5 +1,4 @@
 package com.edupay.enrollment_service.client;
-
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -12,14 +11,11 @@ public class OrderClient {
         this.restClient = restClient;
     }
 
-    public OrderResponse getOrder(Long orderId) {
+    public OrderResponse getOrderInternal(Long orderId) {
 
         return restClient
                 .get()
-                .uri(
-                        "/api/v1/orders/internal/{orderId}",
-                        orderId
-                )
+                .uri("/api/v1/orders/internal/{orderId}", orderId)
                 .retrieve()
                 .body(OrderResponse.class);
     }

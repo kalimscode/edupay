@@ -9,10 +9,15 @@ public interface OutboxEventRepository
         extends JpaRepository<OutboxEvent, Long> {
 
     @Query("""
-            SELECT e
-            FROM OutboxEvent e
-            WHERE e.publishedAt IS NULL
-            ORDER BY e.id ASC
-            """)
+        SELECT e
+        FROM OutboxEvent e
+        WHERE e.publishedAt IS NULL
+        ORDER BY e.id ASC
+        """)
     List<OutboxEvent> findUnpublished();
+
+    boolean existsByAggregateIdAndEventType(
+            String aggregateId,
+            String eventType
+    );
 }

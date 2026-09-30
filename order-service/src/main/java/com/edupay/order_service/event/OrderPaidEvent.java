@@ -1,16 +1,16 @@
-package com.edupay.enrollment_service.event;
+package com.edupay.order_service.event;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-public record PaymentSucceededEvent(
+public record OrderPaidEvent(
         String eventId,
-        Long paymentId,
+        String eventType,
         Long orderId,
         Long userId,
-        BigDecimal amount,
+        Long paymentId,
+        BigDecimal totalAmount,
         String currency,
-        String providerPaymentId,
         LocalDateTime occurredAt
 ) {
 }

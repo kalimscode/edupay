@@ -14,10 +14,6 @@ public interface EnrollmentRepository
             Long courseId
     );
 
-    Optional<Enrollment> findByOrderId(Long orderId);
-
-    Optional<Enrollment> findByPaymentId(Long paymentId);
-
     List<Enrollment> findByUserIdOrderByCreatedAtDesc(
             Long userId
     );

@@ -1,4 +1,5 @@
 package com.edupay.order_service.outbox;
+
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
@@ -26,7 +27,8 @@ public class OutboxService {
 
         try {
 
-            String json = objectMapper.writeValueAsString(event);
+            String json =
+                    objectMapper.writeValueAsString(event);
 
             OutboxEvent outboxEvent =
                     new OutboxEvent(
@@ -45,5 +47,16 @@ public class OutboxService {
                     e
             );
         }
+    }
+
+    public boolean eventExists(
+            String aggregateId,
+            String eventType
+    ) {
+
+        return repository.existsByAggregateIdAndEventType(
+                aggregateId,
+                eventType
+        );
     }
 }

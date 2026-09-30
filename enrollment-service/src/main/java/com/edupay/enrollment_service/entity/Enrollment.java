@@ -14,17 +14,8 @@ import java.time.LocalDateTime;
                                 "user_id",
                                 "course_id"
                         }
-                ),
-                @UniqueConstraint(
-                        name = "uk_enrollment_order",
-                        columnNames = "order_id"
-                ),
-                @UniqueConstraint(
-                        name = "uk_enrollment_payment",
-                        columnNames = "payment_id"
                 )
-        }
-)
+        } )
 public class Enrollment {
 
     @Id
