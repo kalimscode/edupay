@@ -1,0 +1,25 @@
+package com.edupay.payment_service.client;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+
+@Component
+public class UserClient {
+    private final RestClient restClient;
+    public UserClient(RestClient.Builder builder, @Value("${edupay.user-service.url:http://localhost:8082}") String url) {
+        this.restClient = builder.baseUrl(url).build();
+    }
+    public Long getCurrentUserId(String authorization) {
+        ApiResponse<UserData> response = restClient.get().uri("/api/v1/users/me")
+                .header("Authorization", authorization).retrieve()
+                .body(new ParameterizedTypeReference<ApiResponse<UserData>>() {});
+        if (response == null || response.data() == null || response.data().id() == null) {
+            throw new IllegalStateException("User Service returned no current user");
+        }
+        return response.data().id();
+    }
+    public record ApiResponse<T>(boolean success, String message, T data) {}
+    public record UserData(Long id, String keycloakUserId, String username, String email, String role) {}
+}

@@ -9,11 +9,11 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: http://localhost:8180/realms/edupay
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/edupay}
 
   data:
     redis:
-      host: localhost
+      host: ${REDIS_HOST:localhost}
       port: 6379
 
   cloud:
@@ -23,7 +23,7 @@ spring:
           routes:
 
             - id: user-service
-              uri: http://localhost:8082
+              uri: ${EDUPAY_USER_SERVICE_URL:http://localhost:8082}
               predicates:
                 - Path=/api/v1/users/**
               filters:
@@ -34,7 +34,7 @@ spring:
                     redis-rate-limiter.burstCapacity: 40
 
             - id: course-service
-              uri: http://localhost:8081
+              uri: ${EDUPAY_COURSE_SERVICE_URL:http://localhost:8081}
               predicates:
                 - Path=/api/v1/courses/**
               filters:
@@ -45,13 +45,28 @@ spring:
                     redis-rate-limiter.burstCapacity: 40
 
             - id: cart-service
-              uri: http://localhost:8083
+              uri: ${EDUPAY_CART_SERVICE_URL:http://localhost:8083}
               predicates:
                         - Path=/api/v1/cart/**
             - id: payment-service
-              uri: http://localhost:8085
+              uri: ${EDUPAY_PAYMENT_SERVICE_URL:http://localhost:8085}
               predicates:
                         - Path=/api/v1/payments/**
+
+            - id: order-service
+              uri: ${EDUPAY_ORDER_SERVICE_URL:http://localhost:8084}
+              predicates:
+                - Path=/api/v1/orders/**
+
+            - id: enrollment-service
+              uri: ${EDUPAY_ENROLLMENT_SERVICE_URL:http://localhost:8086}
+              predicates:
+                - Path=/api/v1/enrollments/**
+
+            - id: notification-service
+              uri: ${EDUPAY_NOTIFICATION_SERVICE_URL:http://localhost:8087}
+              predicates:
+                - Path=/api/v1/notifications/**
 
 management:
   endpoints:

@@ -26,19 +26,16 @@ public class SecurityConfig {
                 )
 
                 .authorizeHttpRequests(auth -> auth
-
                         .requestMatchers(
                                 "/actuator/health",
-                                "/actuator/info",
-                                "/api/v1/orders/internal/**"
+                                "/actuator/info"
                         ).permitAll()
-
+                        .requestMatchers("/api/v1/orders/internal/**").permitAll()
                         .anyRequest().authenticated()
                 )
 
                 .oauth2ResourceServer(oauth2 ->
-                        oauth2.jwt(jwt -> {
-                        })
+                        oauth2.jwt(jwt -> {})
                 );
 
         return http.build();

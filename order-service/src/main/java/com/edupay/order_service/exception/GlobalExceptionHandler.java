@@ -57,6 +57,31 @@ public class GlobalExceptionHandler {
                 .body(body);
     }
 
+    @ExceptionHandler(org.springframework.web.client.RestClientResponseException.class)
+    public ResponseEntity<Map<String, Object>> handleDownstream(
+            org.springframework.web.client.RestClientResponseException exception
+    ) {
+        int s = exception.getStatusCode().value();
+        if (s == 401) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(errorBody(
+                    "TOKEN_REJECTED", "Access token rejected by downstream service (expired?)"));
+        }
+        if (s == 404) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorBody(
+                    "NOT_FOUND", "Referenced resource not found"));
+        }
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(errorBody(
+                "DOWNSTREAM_ERROR", "Downstream service failed (" + s + ")"));
+    }
+
+    @ExceptionHandler(org.springframework.web.client.ResourceAccessException.class)
+    public ResponseEntity<Map<String, Object>> handleUnreachable(
+            org.springframework.web.client.ResourceAccessException exception
+    ) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(errorBody(
+                "DOWNSTREAM_UNAVAILABLE", "A required service is not reachable"));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleGeneric(
             Exception exception

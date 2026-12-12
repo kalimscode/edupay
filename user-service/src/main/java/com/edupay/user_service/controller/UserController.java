@@ -63,17 +63,7 @@ public class UserController {
                                 "family_name"
                         );
 
-        String role =
-                jwtAuthentication
-                        .getToken()
-                        .getClaimAsMap(
-                                "realm_access"
-                        )
-                        .get("roles")
-                        .toString()
-                        .contains("INSTRUCTOR")
-                        ? "INSTRUCTOR"
-                        : "STUDENT";
+        String role = resolveRole(jwtAuthentication);
 
         UserResponse user =
                 userService.getOrCreateCurrentUser(
@@ -89,5 +79,16 @@ public class UserController {
                 "Current user retrieved successfully",
                 user
         );
+    }
+
+    private String resolveRole(JwtAuthenticationToken authentication) {
+        var realmAccess = authentication.getToken().getClaimAsMap("realm_access");
+        if (realmAccess == null) return "STUDENT";
+        Object roles = realmAccess.get("roles");
+        if (roles instanceof java.util.Collection<?> collection) {
+            if (collection.contains("ADMIN")) return "ADMIN";
+            if (collection.contains("INSTRUCTOR")) return "INSTRUCTOR";
+        }
+        return "STUDENT";
     }
 }

@@ -13,7 +13,6 @@ public class GatewayCorsConfig {
 
     @Bean
     public CorsWebFilter corsWebFilter() {
-
         CorsConfiguration config = new CorsConfiguration();
 
         config.setAllowedOrigins(List.of(
@@ -35,7 +34,8 @@ public class GatewayCorsConfig {
                 "Content-Type",
                 "Accept",
                 "Origin",
-                "X-Request-ID"
+                "X-Request-ID",
+                "Idempotency-Key"
         ));
 
         config.setExposedHeaders(List.of(

@@ -1,5 +1,6 @@
 package com.edupay.order_service.service;
 
+import com.edupay.order_service.client.CourseClient;
 import com.edupay.order_service.entity.Order;
 import com.edupay.order_service.entity.OrderItem;
 import com.edupay.order_service.entity.OrderStatus;
@@ -24,13 +25,16 @@ public class OrderService {
 
     private final OrderRepository orderRepository;
     private final OutboxService outboxService;
+    private final CourseClient courseClient;
 
     public OrderService(
             OrderRepository orderRepository,
-            OutboxService outboxService
+            OutboxService outboxService,
+            CourseClient courseClient
     ) {
         this.orderRepository = orderRepository;
         this.outboxService = outboxService;
+        this.courseClient = courseClient;
     }
 
     @Transactional
@@ -41,31 +45,34 @@ public class OrderService {
 
         validateItems(request);
 
-        BigDecimal total =
-                calculateTotal(request);
+        // Never trust client-supplied price/title: load them from course-service.
+        java.util.Set<Long> seen = new java.util.HashSet<>();
+        java.util.List<OrderItem> orderItems = new java.util.ArrayList<>();
+        BigDecimal total = BigDecimal.ZERO;
 
-        Order order =
-                new Order(
-                        userId,
-                        total,
-                        "USD"
-                );
+        for (CheckoutRequest.CheckoutItem item : request.items()) {
 
-        for (
-                CheckoutRequest.CheckoutItem item
-                : request.items()
-        ) {
+            if (!seen.add(item.courseId())) {
+                throw new IllegalArgumentException(
+                        "Duplicate course in order: " + item.courseId());
+            }
 
-            OrderItem orderItem =
-                    new OrderItem(
-                            item.courseId(),
-                            item.courseTitle(),
-                            item.unitPrice(),
-                            item.quantity()
-                    );
+            CourseClient.CourseData course = courseClient.getCourse(item.courseId());
 
-            order.addItem(orderItem);
+            if (!"PUBLISHED".equals(course.status())) {
+                throw new IllegalArgumentException(
+                        "Course is not available for purchase: " + item.courseId());
+            }
+
+            orderItems.add(new OrderItem(
+                    course.id(), course.title(), course.price(), item.quantity()));
+
+            total = total.add(course.price()
+                    .multiply(BigDecimal.valueOf(item.quantity())));
         }
+
+        Order order = new Order(userId, total, "USD");
+        orderItems.forEach(order::addItem);
 
         Order saved =
                 orderRepository.save(order);
@@ -133,20 +140,6 @@ public class OrderService {
 
                 throw new IllegalArgumentException(
                         "Course ID cannot be null"
-                );
-            }
-
-            if (item.unitPrice() == null) {
-
-                throw new IllegalArgumentException(
-                        "Course price cannot be null"
-                );
-            }
-
-            if (item.unitPrice().signum() < 0) {
-
-                throw new IllegalArgumentException(
-                        "Course price cannot be negative"
                 );
             }
 

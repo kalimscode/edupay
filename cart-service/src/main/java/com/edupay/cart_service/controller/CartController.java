@@ -2,6 +2,7 @@ package com.edupay.cart_service.controller;
 import com.edupay.cart_service.client.UserClient;
 import com.edupay.cart_service.dto.AddCartItemRequest;
 import com.edupay.cart_service.dto.CartResponse;
+import com.edupay.cart_service.dto.CartCheckoutResponse;
 import com.edupay.cart_service.service.CartService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -57,4 +58,29 @@ public class CartController {
                 )
         );
     }
+    @PostMapping("/checkout")
+    public ResponseEntity<CartCheckoutResponse> checkout(
+            @RequestHeader("Authorization") String authorization
+    ) {
+        UserClient.UserData user = userClient.getCurrentUser(authorization);
+        return ResponseEntity.ok(cartService.checkout(user.id(), authorization));
+    }
+
+    @DeleteMapping("/items/{courseId}")
+    public ResponseEntity<CartResponse> removeItem(
+            @RequestHeader("Authorization") String authorization,
+            @PathVariable Long courseId
+    ) {
+        UserClient.UserData user = userClient.getCurrentUser(authorization);
+        return ResponseEntity.ok(cartService.removeItem(user.id(), courseId));
+    }
+
+    @DeleteMapping
+    public ResponseEntity<CartResponse> clearCart(
+            @RequestHeader("Authorization") String authorization
+    ) {
+        UserClient.UserData user = userClient.getCurrentUser(authorization);
+        return ResponseEntity.ok(cartService.clearCart(user.id()));
+    }
+
 }

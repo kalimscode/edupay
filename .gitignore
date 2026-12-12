@@ -1,50 +1,46 @@
-# IntelliJ IDEA
+# Maven
+**/target/
+.mvn/wrapper/maven-wrapper.jar
+
+# IDE / OS
 .idea/
+.vscode/
 *.iml
-*.iws
-*.ipr
-
-# Java / Maven
-target/
-*.class
-
-# Spring Boot
-*.log
-
-# Environment / secrets
-.env
-.env.*
-application-local.properties
-application-prod.properties
-application-local.yml
-application-prod.yml
-
-# OS
 .DS_Store
 Thumbs.db
 
-# Flutter
-mobile/.dart_tool/
-mobile/.packages
-mobile/.pub-cache/
-mobile/build/
-mobile/.flutter-plugins
-mobile/.flutter-plugins-dependencies
-mobile/.metadata
+# Local secrets and environment files
+.env
+.env.*
+!.env.example
+*.jks
+*.p12
 
-# Android
-mobile/android/.gradle/
-mobile/android/local.properties
-mobile/android/**/build/
+# Logs / dumps
+*.log
+hs_err_pid*
+replay_pid*
+infrastructure/prometheus/monitoring_password.txt
 
-# iOS
-mobile/ios/Pods/
-mobile/ios/.symlinks/
-mobile/ios/Flutter/ephemeral/
-mobile/ios/Flutter/.last_build_id
+# Local audit backups and generated test reports
+*.backup-*
+/test-results/
+/group-2-results.csv
+# Local audit transcripts and generated test output
+/cleanup-audit.txt
+/group-1-results.csv
+*.pem
+*.key
+*.pfx
+*.crt
+*.cer
+*.keystore
+# Local source and configuration backups
+*.bak
+*.before-*
+*.damaged-backup
 
-# VS Code
-.vscode/
-
-# Docker
-*.pid
+# Local Keycloak realm exports and credential-bearing imports
+/infrastructure/keycloak/export/edupay-realm.json
+/infrastructure/keycloak/import/edupay-realm.json
+/apply-edupay-fixes.ps1

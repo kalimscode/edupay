@@ -106,6 +106,13 @@ public class Payment {
         this.updatedAt = LocalDateTime.now();
     }
 
+    /** Re-open a FAILED payment for a new provider attempt. */
+    public void reopenForRetry() {
+        this.status = PaymentStatus.PENDING;
+        this.providerPaymentId = null;
+        this.updatedAt = LocalDateTime.now();
+    }
+
     public void markFailed() {
         this.status = PaymentStatus.FAILED;
         this.updatedAt = LocalDateTime.now();

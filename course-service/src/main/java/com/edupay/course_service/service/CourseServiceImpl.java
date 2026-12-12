@@ -23,7 +23,6 @@ import com.edupay.course_service.repository.CourseRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -117,6 +116,11 @@ public class CourseServiceImpl implements CourseService {
                         new CourseNotFoundException(id)
                 );
 
+        // Public course detail must never expose an unpublished draft.
+        if (course.getStatus() != CourseStatus.PUBLISHED) {
+            throw new CourseNotFoundException(id);
+        }
+
         return toResponse(course);
     }
 
@@ -133,34 +137,27 @@ public class CourseServiceImpl implements CourseService {
         boolean hasSearch =
                 search != null && !search.isBlank();
 
-        if (hasSearch && status != null) {
+        // The catalog endpoint is public: only PUBLISHED courses are listed.
+        // Draft listing is intentionally not exposed by this public endpoint.
+        if (status == CourseStatus.DRAFT) {
+            throw new CourseAccessDeniedException();
+        }
 
+        CourseStatus effectiveStatus =
+                status == null ? CourseStatus.PUBLISHED : status;
+
+        if (hasSearch) {
             courses = courseRepository
                     .findByStatusAndTitleContainingIgnoreCase(
-                            status,
+                            effectiveStatus,
                             search.trim(),
                             pageable
                     );
-
-        } else if (hasSearch) {
-
-            courses = courseRepository
-                    .findByTitleContainingIgnoreCase(
-                            search.trim(),
-                            pageable
-                    );
-
-        } else if (status != null) {
-
-            courses = courseRepository
-                    .findByStatus(
-                            status,
-                            pageable
-                    );
-
         } else {
-
-            courses = courseRepository.findAll(pageable);
+            courses = courseRepository.findByStatus(
+                    effectiveStatus,
+                    pageable
+            );
         }
 
         return courses.map(this::toResponse);
@@ -316,6 +313,7 @@ public class CourseServiceImpl implements CourseService {
 
         return courseSearchService.search(query)
                 .stream()
+                .filter(document -> "PUBLISHED".equals(document.getStatus()))
                 .map(document -> new CourseResponse(
                         document.getId(),
                         document.getTitle(),

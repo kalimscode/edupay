@@ -51,53 +51,36 @@ public class OutboxPublisher {
     }
 
     private void publish(OutboxEvent event) {
-
         Object payload;
 
         switch (event.getEventType()) {
-
-            case "PAYMENT_SUCCEEDED" -> payload =
-                    readPaymentSucceededEvent(event);
-
-            case "PAYMENT_FAILED" -> payload =
-                    readPaymentFailedEvent(event);
-
+            case "PAYMENT_SUCCEEDED" -> payload = readPaymentSucceededEvent(event);
+            case "PAYMENT_FAILED" -> payload = readPaymentFailedEvent(event);
             default -> {
-                System.err.println(
-                        "Unknown outbox event type: "
-                                + event.getEventType()
-                );
+                System.err.println("Unknown outbox event type: " + event.getEventType());
                 return;
             }
         }
 
-        kafkaTemplate
-                .send(
-                        KafkaConfig.PAYMENT_EVENTS,
-                        event.getAggregateId(),
-                        payload
-                )
-                .whenComplete((result, exception) -> {
+        try {
+            // The event-type header lets consumers tell PAYMENT_SUCCEEDED from PAYMENT_FAILED
+            // (order-service used to treat BOTH as "paid").
+            var record = new org.apache.kafka.clients.producer.ProducerRecord<String, Object>(
+                    KafkaConfig.PAYMENT_EVENTS, null, event.getAggregateId(), payload);
+            record.headers().add("event-type",
+                    event.getEventType().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            kafkaTemplate.send(record).get();
 
-                    if (exception == null) {
+            event.markPublished();
+            repository.save(event);
 
-                        markPublished(event.getId());
-
-                        System.out.println(
-                                "Published payment event. Outbox ID: "
-                                        + event.getId()
-                        );
-
-                    } else {
-
-                        System.err.println(
-                                "Kafka publish failed. Outbox ID: "
-                                        + event.getId()
-                                        + ", error: "
-                                        + exception.getMessage()
-                        );
-                    }
-                });
+            System.out.println("Published payment event. Outbox ID: " + event.getId());
+        } catch (Exception e) {
+            System.err.println(
+                    "Kafka publish failed. Outbox ID: " + event.getId()
+                            + ", error: " + e.getMessage()
+            );
+        }
     }
 
     private PaymentSucceededEvent readPaymentSucceededEvent(
@@ -140,14 +123,4 @@ public class OutboxPublisher {
         }
     }
 
-    private void markPublished(Long eventId) {
-
-        repository.findById(eventId)
-                .ifPresent(event -> {
-
-                    event.markPublished();
-
-                    repository.save(event);
-                });
-    }
 }

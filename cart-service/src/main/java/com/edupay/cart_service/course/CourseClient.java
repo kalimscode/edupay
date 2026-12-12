@@ -1,5 +1,6 @@
 package com.edupay.cart_service.course;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -11,9 +12,10 @@ public class CourseClient {
 
     private final RestClient restClient;
 
-    public CourseClient(RestClient.Builder builder) {
+    public CourseClient(RestClient.Builder builder,
+            @Value("${edupay.course-service.url:http://localhost:8081}") String baseUrl) {
         this.restClient = builder
-                .baseUrl("http://localhost:8081")
+                .baseUrl(baseUrl)
                 .build();
     }
 
