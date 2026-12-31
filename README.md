@@ -221,6 +221,19 @@ Set-Location ..
 
 Existing PowerShell flow-test scripts are also included. Review their contents and test data before running them against databases containing data you want to preserve.
 
+### End-to-end tests
+
+With the infrastructure running:
+
+```powershell
+.\mvnw.cmd -B -DskipTests package
+python e2e/run.py
+```
+
+The script starts all services, then checks the purchase flow, access control, duplicate and concurrent
+events, order expiry, recovery from a stopped service and a light load. It creates test users and courses,
+so run it against a disposable local database. CI runs it on every push to `v2` and `main`.
+
 ## Documentation
 
 - `docs/API.md` — source-derived API reference

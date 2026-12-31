@@ -10,6 +10,7 @@
 - Prometheus mounted the wrong configuration directory.
 
 ### Added
+- End-to-end, security, recovery and light load tests, run in CI.
 - Cancellation of unpaid orders, and a refund-required event for late payments.
 - Version columns on orders and payments (Flyway migrations).
 - Outbox backlog metric and Prometheus alert rules.
