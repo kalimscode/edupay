@@ -3,6 +3,7 @@
 ## 2.0.0 (unreleased)
 
 ### Fixed
+- Cart checkout returned HTTP 500 because the order response could not be read.
 - Updating a draft course could make it publicly readable through the cache.
 - A late payment could move a cancelled order to paid.
 - Order and enrollment consumers dropped events after repeated failures.

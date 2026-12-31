@@ -5,7 +5,6 @@ import com.edupay.cart_service.cart.CartItem;
 import com.edupay.cart_service.course.CourseClient;
 import com.edupay.cart_service.client.OrderClient;
 import com.edupay.cart_service.dto.CartCheckoutResponse;
-import com.fasterxml.jackson.databind.JsonNode;
 import com.edupay.cart_service.dto.AddCartItemRequest;
 import com.edupay.cart_service.dto.CartItemResponse;
 import com.edupay.cart_service.dto.CartResponse;
@@ -101,16 +100,16 @@ public class CartService {
                 .map(item -> new OrderClient.CheckoutItem(item.getCourseId(), 1))
                 .toList();
 
-        JsonNode order = orderClient.createOrder(authorization, checkoutItems);
-        if (order == null || !order.hasNonNull("id")) {
+        OrderClient.CreatedOrder order = orderClient.createOrder(authorization, checkoutItems);
+        if (order == null || order.id() == null) {
             throw new IllegalStateException("Order Service did not return an order ID");
         }
 
         CartCheckoutResponse response = new CartCheckoutResponse(
-                order.get("id").asLong(),
-                order.path("status").asText(),
-                order.path("totalAmount").decimalValue(),
-                order.path("currency").asText()
+                order.id(),
+                order.status(),
+                order.totalAmount(),
+                order.currency()
         );
 
         new ArrayList<>(cart.getItems()).forEach(cart::removeItem);
