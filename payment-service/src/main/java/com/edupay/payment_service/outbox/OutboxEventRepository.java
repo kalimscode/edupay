@@ -15,4 +15,6 @@ public interface OutboxEventRepository
         ORDER BY e.id ASC
         """)
     List<OutboxEvent> findUnpublished();
+
+    long countByPublishedAtIsNull();
 }

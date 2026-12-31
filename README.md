@@ -1,9 +1,9 @@
-﻿# EduPay Backend
+# EduPay Backend
 
 EduPay is a Java 21 and Spring Boot microservices backend for an online course marketplace. It provides REST APIs for users, courses, carts, orders, payments, enrollments, and notifications.
 
 **Project type:** Practice / educational project  
-**Release:** v1.0.0  
+**Release:** v2.0.0 (unreleased)  
 **Frontend:** Not included
 
 This repository is intended for local development, learning, and demonstration. It is not a certified production deployment.
@@ -104,7 +104,8 @@ Never commit `.env` or share its secrets.
 docker ps
 ```
 
-Kibana is optional. To start it:
+Kibana and Prometheus are optional. Prometheus reads the scrape password from
+`infrastructure/prometheus/monitoring_password.txt` (same value as `EDUPAY_MONITORING_PASSWORD`). To start them:
 
 ```powershell
 docker compose -f infrastructure/docker/docker-compose.yml --profile observability up -d
@@ -224,26 +225,16 @@ Existing PowerShell flow-test scripts are also included. Review their contents a
 
 - `docs/API.md` — source-derived API reference
 - `docs/LOCAL_VALIDATION.md` — local validation checklist
-- `MILESTONES.md` — project milestone history
-- `RELEASE_NOTES.md` — release notes
+- `docs/design/order-lifecycle.md` — order states and failure handling
+- `CHANGELOG.md` — release history
 - `.github/workflows/build-test.yml` — CI workflow
 
-## Known limitations and remaining verification
+## Known limitations
 
-This is a practice-project release, not a production certification. The following items still require attention or final acceptance testing:
-
-- Verify Course Service authorization so draft courses are not publicly exposed.
-- Review User Service concurrent first-login behavior.
-- Complete Kafka retry and dead-letter behavior verification.
-- Test cart checkout timeout and retry recovery.
-- Verify payment failure and pending-order expiry handling.
-- Complete cross-user notification ownership and error-mapping tests.
-- Expand automated integration and failure-scenario coverage.
-- Confirm the CI workflow completes successfully.
-- Complete Docker image build and deployment acceptance.
-- Perform broader security and runtime configuration review.
-
-Earlier successful flow tests and source-level checks are useful development evidence, but they do not establish that every outstanding item has passed against the final release snapshot.
+- Payments use a local mock provider; there is no real payment gateway.
+- Refunds are flagged by event but not executed.
+- No distributed tracing or cloud deployment yet.
+- See [the order lifecycle design](docs/design/order-lifecycle.md) for open items.
 
 ## Stop infrastructure
 
@@ -254,5 +245,3 @@ Earlier successful flow tests and source-level checks are useful development evi
 This stops containers while preserving volumes. Avoid `docker compose down -v` during normal development because it deletes persisted data.
 
 ---
-
-**EduPay v1.0.0 — Practice Project Release**

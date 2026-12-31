@@ -26,12 +26,7 @@ public class PaymentSucceededConsumer {
         this.orderService = orderService;
     }
 
-    /**
-     * payment.events carries PAYMENT_SUCCEEDED *and* PAYMENT_FAILED. The old code
-     * deserialized every message as PaymentSucceededEvent and marked the order PAID,
-     * so a FAILED payment could mark an order as paid. Only PAYMENT_SUCCEEDED is handled now.
-     * (OrderService.markOrderPaid is already @Transactional - no extra @Transactional here.)
-     */
+    /** payment.events carries successes and failures; only successes change the order here. */
     @KafkaListener(
             topics = "payment.events",
             groupId = "order-service",

@@ -31,11 +31,6 @@ public class OutboxPublisher {
 
             try {
 
-                if (!"ORDER_CREATED".equals(event.getEventType())
-                        && !"ORDER_PAID".equals(event.getEventType())) {
-                    continue;
-                }
-
                 kafkaTemplate
                         .send(
                                 KafkaConfig.ORDER_EVENTS,

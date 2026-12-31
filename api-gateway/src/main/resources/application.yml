@@ -48,15 +48,33 @@ spring:
               uri: ${EDUPAY_CART_SERVICE_URL:http://localhost:8083}
               predicates:
                         - Path=/api/v1/cart/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@ipKeyResolver}"
+                    redis-rate-limiter.replenishRate: 20
+                    redis-rate-limiter.burstCapacity: 40
             - id: payment-service
               uri: ${EDUPAY_PAYMENT_SERVICE_URL:http://localhost:8085}
               predicates:
                         - Path=/api/v1/payments/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@ipKeyResolver}"
+                    redis-rate-limiter.replenishRate: 20
+                    redis-rate-limiter.burstCapacity: 40
 
             - id: order-service
               uri: ${EDUPAY_ORDER_SERVICE_URL:http://localhost:8084}
               predicates:
                 - Path=/api/v1/orders/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@ipKeyResolver}"
+                    redis-rate-limiter.replenishRate: 20
+                    redis-rate-limiter.burstCapacity: 40
 
             - id: enrollment-service
               uri: ${EDUPAY_ENROLLMENT_SERVICE_URL:http://localhost:8086}

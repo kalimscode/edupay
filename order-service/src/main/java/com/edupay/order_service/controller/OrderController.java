@@ -29,9 +29,8 @@ public class OrderController {
     }
 
     /**
-     * Service-to-service lookup used by enrollment-service (it has no user JWT when
-     * handling a Kafka event; its previous unauthenticated call got HTTP 401).
-     * Guarded by a shared secret and blocked at the API gateway.
+     * Service-to-service lookup for enrollment-service, which has no user token while
+     * handling a Kafka event. Guarded by a shared secret and blocked at the gateway.
      */
     @GetMapping("/internal/{orderId}")
     public ResponseEntity<OrderResponse> getOrderInternal(

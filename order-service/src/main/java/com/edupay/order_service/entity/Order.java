@@ -39,6 +39,10 @@ public class Order {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
+    @Version
+    @Column(nullable = false)
+    private long version;
+
     @OneToMany(
             mappedBy = "order",
             cascade = CascadeType.ALL,
@@ -101,6 +105,18 @@ public class Order {
     }
 
     public void markPaid() {
-        this.status = OrderStatus.PAID;
+        leavePendingPayment(OrderStatus.PAID);
+    }
+
+    public void cancel() {
+        leavePendingPayment(OrderStatus.CANCELLED);
+    }
+
+    private void leavePendingPayment(OrderStatus next) {
+        if (status != OrderStatus.PENDING_PAYMENT) {
+            throw new IllegalStateException("Order cannot move from " + status + " to " + next);
+        }
+        this.status = next;
         this.updatedAt = LocalDateTime.now();
-    }}
+    }
+}

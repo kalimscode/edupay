@@ -7,7 +7,7 @@ import org.springframework.web.client.RestClient;
 
 import java.math.BigDecimal;
 
-/** Fetches authoritative course data so clients can no longer choose their own price. */
+/** Course data is read from course-service; client-supplied prices are not used. */
 @Component
 public class CourseClient {
 

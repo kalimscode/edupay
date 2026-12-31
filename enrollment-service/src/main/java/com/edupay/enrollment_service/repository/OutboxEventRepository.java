@@ -21,4 +21,6 @@ public interface OutboxEventRepository
             String aggregateId,
             String eventType
     );
+
+    long countByPublishedAtIsNull();
 }

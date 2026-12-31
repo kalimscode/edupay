@@ -1,0 +1,13 @@
+groups:
+  - name: edupay
+    rules:
+      - alert: OutboxBacklog
+        expr: edupay_outbox_unpublished > 50
+        for: 5m
+        annotations:
+          summary: "{{ $labels.application }} has unpublished outbox events"
+      - alert: ServiceDown
+        expr: up{job="edupay-services"} == 0
+        for: 2m
+        annotations:
+          summary: "{{ $labels.instance }} is not being scraped"

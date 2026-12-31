@@ -3,6 +3,7 @@ package com.edupay.user_service.controller;
 import com.edupay.user_service.dto.ApiResponse;
 import com.edupay.user_service.dto.UserResponse;
 import com.edupay.user_service.service.UserService;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -65,15 +66,15 @@ public class UserController {
 
         String role = resolveRole(jwtAuthentication);
 
-        UserResponse user =
-                userService.getOrCreateCurrentUser(
-                        keycloakUserId,
-                        username,
-                        email,
-                        firstName,
-                        lastName,
-                        role
-                );
+        UserResponse user;
+        try {
+            user = userService.getOrCreateCurrentUser(
+                    keycloakUserId, username, email, firstName, lastName, role);
+        } catch (DataIntegrityViolationException concurrentFirstLogin) {
+            // Another request inserted this user first; the second pass reads that row.
+            user = userService.getOrCreateCurrentUser(
+                    keycloakUserId, username, email, firstName, lastName, role);
+        }
 
         return ApiResponse.success(
                 "Current user retrieved successfully",

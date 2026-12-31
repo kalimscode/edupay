@@ -2,7 +2,7 @@ name: EduPay build and tests
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, v2 ]
   pull_request:
   workflow_dispatch:
 
@@ -34,7 +34,7 @@ jobs:
           cp infrastructure/keycloak/templates/edupay-realm.template.json infrastructure/keycloak/import/edupay-realm.json
 
       - name: Start integration-test infrastructure
-        run: docker compose -f infrastructure/docker/docker-compose.yml up -d
+        run: docker compose -f infrastructure/docker/docker-compose.yml up -d mysql keycloak-db keycloak redis kafka elasticsearch
 
       - name: Wait for MySQL, Kafka, Redis, Elasticsearch and Keycloak
         shell: bash
@@ -46,7 +46,7 @@ jobs:
             kafka_ok=false
             elastic_ok=false
             keycloak_ok=false
-            docker exec edupay-mysql mysqladmin ping -uroot -proot --silent >/dev/null 2>&1 && mysql_ok=true || true
+            docker exec edupay-mysql mysqladmin ping -h127.0.0.1 -uroot -proot --silent >/dev/null 2>&1 && mysql_ok=true || true
             docker exec edupay-redis redis-cli ping 2>/dev/null | grep -q PONG && redis_ok=true || true
             bash -c '</dev/tcp/127.0.0.1/9092' >/dev/null 2>&1 && kafka_ok=true || true
             curl -fsS http://127.0.0.1:9200/_cluster/health >/dev/null 2>&1 && elastic_ok=true || true
@@ -75,3 +75,14 @@ jobs:
       - name: Stop test infrastructure (preserve volumes)
         if: always()
         run: docker compose -f infrastructure/docker/docker-compose.yml down
+
+  images:
+    runs-on: ubuntu-latest
+    needs: verify
+    strategy:
+      matrix:
+        service: [api-gateway, user-service, course-service, cart-service, order-service, payment-service, enrollment-service, notification-service]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t edupay/${{ matrix.service }}:ci ${{ matrix.service }}
