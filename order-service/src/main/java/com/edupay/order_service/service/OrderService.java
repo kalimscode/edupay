@@ -10,6 +10,9 @@ import com.edupay.order_service.entity.dto.OrderResponse;
 import com.edupay.order_service.event.OrderCreatedEvent;
 import com.edupay.order_service.event.OrderPaidEvent;
 import com.edupay.order_service.event.PaymentSucceededEvent;
+import com.edupay.order_service.event.RefundRequiredEvent;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import com.edupay.order_service.outbox.OutboxService;
 import com.edupay.order_service.repository.OrderRepository;
 import org.springframework.stereotype.Service;
@@ -22,6 +25,8 @@ import java.util.UUID;
 
 @Service
 public class OrderService {
+
+    private static final Logger log = LoggerFactory.getLogger(OrderService.class);
 
     private final OrderRepository orderRepository;
     private final OutboxService outboxService;
@@ -144,10 +149,10 @@ public class OrderService {
             }
 
             if (item.quantity() == null
-                    || item.quantity() <= 0) {
+                    || item.quantity() != 1) {
 
                 throw new IllegalArgumentException(
-                        "Quantity must be greater than zero"
+                        "Quantity must be 1: a course is bought once"
                 );
             }
         }
@@ -171,140 +176,44 @@ public class OrderService {
     }
 
     @Transactional
-    public OrderPaidEvent markOrderPaid(
-            PaymentSucceededEvent paymentEvent
-    ) {
+    public void markOrderPaid(PaymentSucceededEvent payment) {
+        Order order = orderRepository.findById(payment.orderId())
+                .orElseThrow(() -> new IllegalArgumentException("Order not found: " + payment.orderId()));
 
-        Order order =
-                orderRepository.findById(
-                                paymentEvent.orderId()
-                        )
-                        .orElseThrow(() ->
-                                new IllegalArgumentException(
-                                        "Order not found: "
-                                                + paymentEvent.orderId()
-                                )
-                        );
-
-        /*
-         * Validate that the payment belongs to
-         * the same user as the order.
-         */
-        if (!order.getUserId().equals(
-                paymentEvent.userId()
-        )) {
-
-            throw new IllegalArgumentException(
-                    "Payment user does not match order user"
-            );
+        if (!order.getUserId().equals(payment.userId())) {
+            throw new IllegalArgumentException("Payment user does not match order user");
+        }
+        if (order.getTotalAmount().compareTo(payment.amount()) != 0) {
+            throw new IllegalArgumentException("Payment amount does not match order amount");
+        }
+        if (!order.getCurrency().equalsIgnoreCase(payment.currency())) {
+            throw new IllegalArgumentException("Payment currency does not match order currency");
         }
 
-        /*
-         * Validate payment amount.
-         */
-        if (order.getTotalAmount().compareTo(
-                paymentEvent.amount()
-        ) != 0) {
-
-            throw new IllegalArgumentException(
-                    "Payment amount does not match order amount"
-            );
-        }
-
-        /*
-         * Validate payment currency.
-         */
-        if (!order.getCurrency().equalsIgnoreCase(
-                paymentEvent.currency()
-        )) {
-
-            throw new IllegalArgumentException(
-                    "Payment currency does not match order currency"
-            );
-        }
-
-        /*
-         * Recovery / idempotency case:
-         *
-         * The order may already be PAID because an older
-         * version of the consumer marked it PAID directly.
-         *
-         * In that situation we still need to make sure
-         * ORDER_PAID exists in the outbox.
-         */
-        if (order.getStatus() == OrderStatus.PAID) {
-
-            boolean eventAlreadyExists =
-                    outboxService.eventExists(
-                            order.getId().toString(),
-                            "ORDER_PAID"
-                    );
-
-            if (!eventAlreadyExists) {
-
-                OrderPaidEvent event =
-                        buildOrderPaidEvent(
-                                order,
-                                paymentEvent
-                        );
-
-                outboxService.saveEvent(
-                        "ORDER",
-                        order.getId().toString(),
-                        "ORDER_PAID",
-                        event
-                );
-
-                System.out.println(
-                        "Created missing ORDER_PAID outbox event for order "
-                                + order.getId()
-                );
-
-                return event;
+        String orderId = order.getId().toString();
+        switch (order.getStatus()) {
+            case PENDING_PAYMENT -> {
+                order.markPaid();
+                outboxService.saveEvent("ORDER", orderId, "ORDER_PAID", buildOrderPaidEvent(order, payment));
             }
-
-            System.out.println(
-                    "Order already PAID and ORDER_PAID event already exists. "
-                            + "orderId="
-                            + order.getId()
-            );
-
-            return buildOrderPaidEvent(
-                    order,
-                    paymentEvent
-            );
+            case PAID -> {
+                // Redelivery. Recreate the event only if it is missing.
+                if (!outboxService.eventExists(orderId, "ORDER_PAID")) {
+                    outboxService.saveEvent("ORDER", orderId, "ORDER_PAID", buildOrderPaidEvent(order, payment));
+                }
+            }
+            case CANCELLED -> {
+                // Money arrived after the order expired: do not enroll, ask for a refund.
+                if (!outboxService.eventExists(orderId, "ORDER_REFUND_REQUIRED")) {
+                    log.warn("Payment {} succeeded for cancelled order {}", payment.paymentId(), orderId);
+                    outboxService.saveEvent("ORDER", orderId, "ORDER_REFUND_REQUIRED",
+                            new RefundRequiredEvent(UUID.randomUUID().toString(), "ORDER_REFUND_REQUIRED",
+                                    order.getId(), order.getUserId(), payment.paymentId(),
+                                    order.getTotalAmount(), order.getCurrency(), LocalDateTime.now()));
+                }
+            }
+            case REFUNDED -> log.info("Ignoring payment event for refunded order {}", orderId);
         }
-
-        /*
-         * Normal first-time payment transition.
-         */
-        order.markPaid();
-
-        OrderPaidEvent event =
-                buildOrderPaidEvent(
-                        order,
-                        paymentEvent
-                );
-
-        /*
-         * Because this method is transactional,
-         * the PAID order update and ORDER_PAID outbox
-         * record are committed together.
-         */
-        outboxService.saveEvent(
-                "ORDER",
-                order.getId().toString(),
-                "ORDER_PAID",
-                event
-        );
-
-        System.out.println(
-                "Order "
-                        + order.getId()
-                        + " marked PAID and ORDER_PAID outbox created."
-        );
-
-        return event;
     }
 
     private OrderPaidEvent buildOrderPaidEvent(
@@ -322,26 +231,6 @@ public class OrderService {
                 order.getCurrency(),
                 LocalDateTime.now()
         );
-    }
-
-    private BigDecimal calculateTotal(
-            CheckoutRequest request
-    ) {
-
-        return request.items()
-                .stream()
-                .map(item ->
-                        item.unitPrice()
-                                .multiply(
-                                        BigDecimal.valueOf(
-                                                item.quantity()
-                                        )
-                                )
-                )
-                .reduce(
-                        BigDecimal.ZERO,
-                        BigDecimal::add
-                );
     }
 
     private OrderCreatedEvent buildOrderCreatedEvent(

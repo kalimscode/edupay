@@ -63,8 +63,7 @@ public class OutboxPublisher {
         }
 
         try {
-            // The event-type header lets consumers tell PAYMENT_SUCCEEDED from PAYMENT_FAILED
-            // (order-service used to treat BOTH as "paid").
+            // Consumers use the event-type header to tell success from failure.
             var record = new org.apache.kafka.clients.producer.ProducerRecord<String, Object>(
                     KafkaConfig.PAYMENT_EVENTS, null, event.getAggregateId(), payload);
             record.headers().add("event-type",

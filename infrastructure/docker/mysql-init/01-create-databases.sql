@@ -1,5 +1,5 @@
 -- Runs only on first start of an EMPTY mysql volume.
--- Existing volume: run this file manually (see EDUPAY_REVIEW.md).
+-- For an existing volume, run this file manually with the mysql client.
 CREATE DATABASE IF NOT EXISTS course_db;
 CREATE DATABASE IF NOT EXISTS user_db;
 CREATE DATABASE IF NOT EXISTS cart_db;

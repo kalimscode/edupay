@@ -165,7 +165,7 @@ public class CourseServiceImpl implements CourseService {
 
 
     @Override
-    @CachePut(
+    @CacheEvict(
             value = "courses",
             key = "#id"
     )

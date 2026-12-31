@@ -1,6 +1,5 @@
 package com.edupay.cart_service.client;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -20,16 +19,17 @@ public class OrderClient {
         this.restClient = builder.baseUrl(baseUrl).build();
     }
 
-    public JsonNode createOrder(String authorization, List<CheckoutItem> items) {
+    public CreatedOrder createOrder(String authorization, List<CheckoutItem> items) {
         return restClient.post()
                 .uri("/api/v1/orders")
                 .contentType(MediaType.APPLICATION_JSON)
                 .header("Authorization", authorization)
                 .body(new CheckoutRequest(items))
                 .retrieve()
-                .body(JsonNode.class);
+                .body(CreatedOrder.class);
     }
 
+    public record CreatedOrder(Long id, String status, java.math.BigDecimal totalAmount, String currency) {}
     public record CheckoutRequest(List<CheckoutItem> items) {}
     public record CheckoutItem(Long courseId, Integer quantity) {}
 }

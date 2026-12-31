@@ -34,8 +34,7 @@ public class EnrollmentController {
             @RequestParam Long paymentId) {
         Long userId = userClient.getCurrentUser(authorization).id();
 
-        // SECURITY: this endpoint used to let ANY logged-in user enroll in ANY course for free.
-        // Require a PAID order that belongs to the caller and contains the course.
+        // Enrolling requires a PAID order of the caller that contains this course.
         var order = orderClient.getOrderInternal(orderId);
         if (order == null
                 || !userId.equals(order.userId())
